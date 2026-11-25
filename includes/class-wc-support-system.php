@@ -267,7 +267,6 @@ class WC_Support_System {
 		} elseif ( 'plugins' === $admin_page->base ) {
 
 			/*css*/
-			wp_enqueue_style( 'wss-plugins-style', WSS_URI . 'css/wss-plugins-style.css', array(), WSS_VERSION );
 		}
 	}
 
