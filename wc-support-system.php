@@ -7,7 +7,7 @@
  * Version: 1.3.11
  * Author URI: https://ilghera.com
  * Requires at least: 5.0
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * WC tested up to: 11.3.1
  * Text Domain: wc-support-system
  * Domain Path: /languages
