@@ -714,6 +714,73 @@ class WC_Support_System {
 	}
 
 	/**
+	 * Get a single ticket row from the db
+	 *
+	 * @param int $ticket_id the ticket id.
+	 *
+	 * @return object|null
+	 */
+	private function get_ticket_row( $ticket_id ) {
+
+		global $wpdb;
+
+		return $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT * FROM {$wpdb->prefix}wss_support_tickets WHERE id = %d",
+				absint( $ticket_id )
+			)
+		);
+	}
+
+	/**
+	 * Is the current user an administrator or a shop manager?
+	 *
+	 * @return bool
+	 */
+	public function current_user_is_support_manager() {
+		return current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * Can the current user read or write the specific ticket?
+	 * True for administrators/shop managers and for the ticket owner.
+	 *
+	 * @param int $ticket_id the ticket id.
+	 *
+	 * @return bool
+	 */
+	public function current_user_can_access_ticket( $ticket_id ) {
+
+		$ticket_id = absint( $ticket_id );
+
+		if ( ! $ticket_id ) {
+			return false;
+		}
+
+		$ticket = $this->get_ticket_row( $ticket_id );
+
+		if ( ! $ticket ) {
+			return false;
+		}
+
+		if ( $this->current_user_is_support_manager() ) {
+			return true;
+		}
+
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+
+		$current_user = wp_get_current_user();
+
+		if ( (int) $ticket->user_id > 0 && (int) $ticket->user_id === (int) $current_user->ID ) {
+			return true;
+		}
+
+		return '' !== (string) $ticket->user_email && 0 === strcasecmp( $ticket->user_email, $current_user->user_email );
+	}
+
+	/**
 	 * Get the status label of the ticket from the specific status id
 	 *
 	 * @param  int $status_id th estatus id.
@@ -1051,38 +1118,16 @@ class WC_Support_System {
 			exit;
 		}
 
-		$ticket_id   = isset( $_POST['ticket_id'] ) ? sanitize_text_field( wp_unslash( $_POST['ticket_id'] ) ) : '';
+		$ticket_id   = isset( $_POST['ticket_id'] ) ? absint( wp_unslash( $_POST['ticket_id'] ) ) : 0;
 		$update_time = isset( $_POST['update_time'] ) ? sanitize_text_field( wp_unslash( $_POST['update_time'] ) ) : '';
-		$new_status  = isset( $_POST['new_status'] ) ? sanitize_text_field( wp_unslash( $_POST['new_status'] ) ) : '';
+		$new_status  = isset( $_POST['new_status'] ) ? absint( wp_unslash( $_POST['new_status'] ) ) : 0;
 
 		if ( $ticket_id && $new_status ) {
 
-			// Check user capabilities
-			$has_admin_capability = current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' );
-
-			if ( ! $has_admin_capability ) {
-				// If not admin/shop manager, verify ticket ownership
-				$ticket = self::get_ticket( $ticket_id );
-
-				if ( ! $ticket ) {
-					wp_send_json_error( array( 'message' => __( 'Ticket not found.', 'wc-support-system' ) ) );
-					exit;
-				}
-
-				$has_access = false;
-
-				// Check if logged in user owns the ticket (by email)
-				if ( is_user_logged_in() ) {
-					$current_user = wp_get_current_user();
-					if ( $ticket->user_email === $current_user->user_email ) {
-						$has_access = true;
-					}
-				}
-
-				if ( ! $has_access ) {
-					wp_send_json_error( array( 'message' => __( 'You do not have permission to change this ticket status.', 'wc-support-system' ) ) );
-					exit;
-				}
+			/* The status selector exists only in the admin tickets page: customers can close their tickets only when replying */
+			if ( ! $this->current_user_is_support_manager() || ! $this->current_user_can_access_ticket( $ticket_id ) ) {
+				wp_send_json_error( array( 'message' => __( 'You do not have permission to change this ticket status.', 'wc-support-system' ) ) );
+				exit;
 			}
 
 			$this->update_ticket( $ticket_id, $update_time, $new_status );
@@ -1299,10 +1344,21 @@ class WC_Support_System {
 
 		if ( isset( $_POST['thread-sent'], $_POST['wss-thread-sent-nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wss-thread-sent-nonce'] ) ), 'wss-thread-sent' ) ) {
 
-			$ticket_id      = isset( $_POST['ticket-id'] ) ? sanitize_text_field( wp_unslash( $_POST['ticket-id'] ) ) : '';
-			$customer_email = isset( $_POST['customer-email'] ) ? sanitize_email( wp_unslash( $_POST['customer-email'] ) ) : '';
+			$ticket_id = isset( $_POST['ticket-id'] ) ? absint( wp_unslash( $_POST['ticket-id'] ) ) : 0;
+
+			if ( ! $this->current_user_can_access_ticket( $ticket_id ) ) {
+				return;
+			}
+
+			$ticket         = $this->get_ticket_row( $ticket_id );
+			$customer_email = sanitize_email( $ticket->user_email );
 			$close_ticket   = isset( $_POST['close-ticket'] ) ? sanitize_text_field( wp_unslash( $_POST['close-ticket'] ) ) : '';
 			$recipients     = $this->get_ticket_recipients( $ticket_id );
+
+			/* Customers can close their own tickets only if the option is active */
+			if ( $close_ticket && ! $this->current_user_is_support_manager() && ! get_option( 'wss-user-closing-tickets' ) ) {
+				$close_ticket = '';
+			}
 
 			if ( $recipients ) {
 

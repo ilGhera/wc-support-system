@@ -330,6 +330,10 @@ class WSS_Table extends WP_List_Table {
 
 		if ( isset( $_POST['wss-thread-sent-nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wss-thread-sent-nonce'] ) ), 'wss-thread-sent' ) ) {
 
+			if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
 			if ( ( isset( $_POST['action'] ) && 'delete' === $_POST['action'] ) || ( isset( $_POST['action2'] ) && 'delete' === $_POST['action2'] ) ) {
 
 				$delete_ids = isset( $_POST['delete'] ) ? $_POST['delete'] : array();
