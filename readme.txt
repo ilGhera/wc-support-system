@@ -60,7 +60,7 @@ https://youtu.be/XUtmBvoPwkI
 = 1.3.14 =
 Release Date: 17 December 2026
 
-* Compatibility: WooCommerce 11.3.2
+* Bug Fix: Ticket replies, ticket closing and status changes are now checked against the ticket owner and the support managers. Thanks to Priyanshu Kumar Thakur for reporting it.
 
 = 1.3.13 =
 Release Date: 10 December 2026
