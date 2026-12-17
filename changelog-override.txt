@@ -1,0 +1,1 @@
+9f4a1d2	Ticket replies, ticket closing and status changes are now checked against the ticket owner and the support managers. Thanks to Priyanshu Kumar Thakur for reporting it.
