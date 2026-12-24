@@ -5,7 +5,7 @@ Version: 1.3.14
 Stable tag: 1.3.14
 Requires at least: 5.0
 Tested up to: 7.2
-WC tested up to: 11.3.2
+WC tested up to: 11.4.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
