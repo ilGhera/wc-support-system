@@ -1,8 +1,8 @@
 === ilGhera Support System for WooCommerce ===
 Contributors: ghera74
 Tags: WooCommerce, support, ticket, thread, orders
-Version: 1.3.14
-Stable tag: 1.3.14
+Version: 1.3.15
+Stable tag: 1.3.15
 Requires at least: 5.0
 Tested up to: 7.2
 WC tested up to: 11.4.1
@@ -56,6 +56,11 @@ https://youtu.be/XUtmBvoPwkI
 
 
 == Changelog ==
+
+= 1.3.15 =
+Release Date: 24 December 2026
+
+* Compatibility: WooCommerce 11.4.1
 
 = 1.3.14 =
 Release Date: 17 December 2026
